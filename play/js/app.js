@@ -221,11 +221,30 @@ function buildFilters() {
     render();
   });
   durationLabel.append(durationSelect);
-  filterSelects.append(playerLabel, durationLabel);
+  const tagLabel = el('label', 'select-filter', 'Tag');
+  const tagSelect = el('select', 'sort-select');
+  tagSelect.setAttribute('aria-label', 'Saring per tag');
+  const allTags = document.createElement('option');
+  allTags.value = '';
+  allTags.textContent = 'Semua tag';
+  tagSelect.append(allTags);
+  tags.forEach(tag => {
+    const option = document.createElement('option');
+    option.value = tag;
+    option.textContent = tag;
+    tagSelect.append(option);
+  });
+  tagSelect.addEventListener('change', () => {
+    activeTag = tagSelect.value;
+    syncClearButton();
+    render();
+  });
+  tagLabel.append(tagSelect);
+  filterSelects.append(playerLabel, durationLabel, tagLabel);
 
   const chips = el('div', 'chips');
   chips.setAttribute('role', 'group');
-  chips.setAttribute('aria-label', 'Saring per tag');
+  chips.setAttribute('aria-label', 'Saring favorit');
   favoriteChip = el('button', 'chip favorite-filter', 'Favorit (' + favorites.size + ')');
   favoriteChip.type = 'button';
   favoriteChip.setAttribute('aria-pressed', 'false');
@@ -236,19 +255,6 @@ function buildFilters() {
     render();
   });
   chips.append(favoriteChip);
-  tags.forEach(tag => {
-    const chip = el('button', 'chip', tag);
-    chip.type = 'button';
-    chip.setAttribute('aria-pressed', 'false');
-    chip.addEventListener('click', () => {
-      activeTag = activeTag === tag ? '' : tag;
-      chips.querySelectorAll('.chip').forEach(c =>
-        c.setAttribute('aria-pressed', String(c.textContent === activeTag)));
-      syncClearButton();
-      render();
-    });
-    chips.append(chip);
-  });
 
   const clearButton = el('button', 'clear-filters', 'Hapus pencarian dan filter');
   clearButton.type = 'button';
@@ -265,6 +271,7 @@ function buildFilters() {
     search.value = '';
     playerSelect.value = '';
     durationSelect.value = '';
+    tagSelect.value = '';
     chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
     syncClearButton();
     render();
