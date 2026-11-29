@@ -29,6 +29,8 @@
     .col { position: relative; min-height: 64px; }
     .col .card { position: absolute; left: 0; }
     .count { position: absolute; inset: auto 0 4px 0; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--on-accent); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .g-btn:disabled { opacity: 0.5; cursor: default; }
     #msg { min-height: 1.6em; margin: 12px 0 0; font-size: 1.05rem; }
   </style>
 </head>
@@ -39,7 +41,10 @@
     <div id="top" class="row"></div>
     <div id="tableau" class="row"></div>
     <p id="msg" aria-live="polite"></p>
-    <button class="g-btn" id="again" type="button">Kocok ulang</button>
+    <div class="actions">
+      <button class="g-btn" id="undo" type="button">Urungkan</button>
+      <button class="g-btn" id="again" type="button">Kocok ulang</button>
+    </div>
   </main>
   <script src="../../js/game-storage.js"></script>
   <script src="../../js/game-loader.js"></script>
