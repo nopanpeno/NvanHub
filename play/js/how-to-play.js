@@ -353,6 +353,19 @@
     "controls": [
       "Klik atau ketuk pilihan jawaban. Di komputer, pilihan juga bisa dipilih lewat keyboard."
     ]
+  },
+  "solitaire": {
+    "goal": "Susun semua kartu ke empat fondasi, dari As sampai Raja, satu jenis per fondasi.",
+    "steps": [
+      "Ketuk tumpukan untuk membuka satu kartu ke buangan. Tumpukan habis, ketuk lagi untuk membaliknya.",
+      "Pindahkan kartu ke kolom dengan angka turun satu dan warna berselang-seling. Raja hanya ke kolom kosong.",
+      "Kartu tertutup di bawah kolom terbuka otomatis saat kartu di atasnya pindah.",
+      "Fondasi naik satu jenis, mulai dari As."
+    ],
+    "controls": [
+      "Ketuk kartu untuk memilih, lalu ketuk tujuan. Ketuk kartu yang sama untuk batal.",
+      "Urungkan membatalkan langkah terakhir."
+    ]
   }
 };
 
