@@ -1,4 +1,5 @@
-// Solitaire (Klondike, tarik 1 kartu). Tahap 3: pindah kartu. Ketuk kartu untuk pilih, ketuk tujuan untuk pindah.
+// Solitaire (Klondike, tarik 1 kartu). Ketuk kartu untuk pilih, ketuk tujuan untuk pindah.
+// Urungkan memakai riwayat snapshot. Skor terbaik = langkah paling sedikit saat menang.
 (function () {
   var SUITS = [
     { s: '♠︎', red: false, name: 'sekop' },
@@ -9,12 +10,18 @@
   var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   var GAP_DOWN = 10;
   var GAP_UP = 28;
+  var BEST_KEY = 'solitaire:best';
+  var HISTORY_LIMIT = 200;
 
   var topEl = document.getElementById('top');
   var tableauEl = document.getElementById('tableau');
   var movesEl = document.getElementById('moves');
   var msg = document.getElementById('msg');
   var again = document.getElementById('again');
+  var undoEl = document.getElementById('undo');
+  var bestEl = document.getElementById('best');
+
+  var history = [];
 
   var stock, waste, foundations, tableau, moves, sel, won;
 
@@ -50,6 +57,7 @@
     moves = 0;
     sel = null;
     won = false;
+    history = [];
   }
 
   function cardName(card) {
@@ -140,6 +148,39 @@
     });
 
     movesEl.textContent = 'Langkah: ' + moves;
+    undoEl.disabled = !history.length;
+  }
+
+  function snapshot() {
+    history.push(JSON.stringify({ stock: stock, waste: waste, foundations: foundations, tableau: tableau, moves: moves }));
+    if (history.length > HISTORY_LIMIT) history.shift();
+  }
+
+  function restore() {
+    if (!history.length) return;
+    var s = JSON.parse(history.pop());
+    stock = s.stock; waste = s.waste; foundations = s.foundations; tableau = s.tableau; moves = s.moves;
+    sel = null;
+    won = false;
+    msg.textContent = 'Langkah dibatalkan.';
+    render();
+    focusStock();
+  }
+
+  function loadBest() {
+    try {
+      var v = parseInt(window.nvanplayStorage.getItem(BEST_KEY), 10);
+      return v > 0 ? v : null;
+    } catch (e) { return null; }
+  }
+
+  function saveBest(n) {
+    try { window.nvanplayStorage.setItem(BEST_KEY, String(n)); } catch (e) { /* abaikan */ }
+  }
+
+  function showBest() {
+    var b = loadBest();
+    bestEl.textContent = b ? 'Terbaik: ' + b : '';
   }
 
   function markSel(el) {
@@ -154,6 +195,8 @@
 
   // Ketuk tumpukan: buka 1 kartu ke buangan. Tumpukan habis: balik buangan jadi tumpukan.
   function drawFromStock() {
+    if (!stock.length && !waste.length) return;
+    snapshot();
     if (stock.length) {
       var card = stock.pop();
       card.up = true;
@@ -212,6 +255,9 @@
   function checkWin() {
     if (foundations.every(function (p) { return p.length === 13; })) {
       won = true;
+      var best = loadBest();
+      if (!best || moves < best) saveBest(moves);
+      showBest();
       msg.textContent = 'Menang dalam ' + moves + ' langkah!';
     }
   }
@@ -229,6 +275,7 @@
     var run = selectedRun();
     var ok = zone === 'tab' ? canToTableau(run, a) : canToFoundation(run, a);
     if (!ok) { msg.textContent = 'Tidak bisa pindah ke sini.'; return; }
+    snapshot();
     var name = cardName(run[0]);
     var runLen = run.length;
     removeRun();
@@ -295,6 +342,7 @@
     deal();
     msg.textContent = 'Papan baru. Ketuk kartu untuk pilih, lalu ketuk tujuan.';
     render();
+    showBest();
   }
 
   topEl.addEventListener('click', function (e) {
@@ -304,6 +352,7 @@
   tableauEl.addEventListener('click', onBoardClick);
 
   window.addEventListener('resize', render);
+  undoEl.addEventListener('click', restore);
   again.addEventListener('click', start);
   start();
 })();
