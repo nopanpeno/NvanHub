@@ -1,4 +1,4 @@
-// Solitaire (Klondike, tarik 1 kartu). Tahap 1: bagi kartu dan gambar papan.
+// Solitaire (Klondike, tarik 1 kartu). Tahap 2: tarik dari tumpukan, balik buangan.
 (function () {
   var SUITS = [
     { s: '♠︎', red: false, name: 'sekop' },
@@ -82,7 +82,7 @@
   function render() {
     topEl.replaceChildren();
 
-    var st = stock.length ? cardEl({ up: false }) : slotEl('stock', 'Tumpukan kosong');
+    var st = stock.length ? cardEl({ up: false }) : slotEl('stock', waste.length ? 'Tumpukan kosong, ketuk untuk balik buangan' : 'Tumpukan kosong');
     st.classList.add('stock');
     if (stock.length) {
       var n = document.createElement('span');
@@ -127,11 +127,43 @@
     movesEl.textContent = 'Langkah: ' + moves;
   }
 
+  function focusStock() {
+    var el = topEl.querySelector('.stock');
+    if (el) el.focus();
+  }
+
+  // Ketuk tumpukan: buka 1 kartu ke buangan. Tumpukan habis: balik buangan jadi tumpukan.
+  function drawFromStock() {
+    if (stock.length) {
+      var card = stock.pop();
+      card.up = true;
+      waste.push(card);
+      moves++;
+      msg.textContent = 'Buka ' + cardName(card) + '.';
+    } else if (waste.length) {
+      while (waste.length) {
+        var c = waste.pop();
+        c.up = false;
+        stock.push(c);
+      }
+      moves++;
+      msg.textContent = 'Buangan dibalik jadi tumpukan.';
+    } else {
+      return;
+    }
+    render();
+    focusStock();
+  }
+
   function start() {
     deal();
-    msg.textContent = 'Papan baru. Kartu belum bisa dipindah, masih dikerjakan.';
+    msg.textContent = 'Papan baru. Ketuk tumpukan untuk buka kartu. Pindah kartu menyusul.';
     render();
   }
+
+  topEl.addEventListener('click', function (e) {
+    if (e.target.closest('.stock')) drawFromStock();
+  });
 
   window.addEventListener('resize', render);
   again.addEventListener('click', start);
