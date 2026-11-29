@@ -631,5 +631,24 @@
       "max": 1
     },
     "duration": "quick"
+  },
+  {
+    "id": "solitaire",
+    "title": "Solitaire",
+    "description": "Susun kartu Klondike dari As sampai Raja, sendirian.",
+    "tags": [
+      "kartu",
+      "klasik",
+      "santai"
+    ],
+    "author": "nopanpeno",
+    "license": "MIT",
+    "color": "#1f7a3f",
+    "touch": true,
+    "players": {
+      "min": 1,
+      "max": 1
+    },
+    "duration": "medium"
   }
 ]
