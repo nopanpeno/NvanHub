@@ -1,4 +1,4 @@
-// Solitaire (Klondike, tarik 1 kartu). Tahap 2: tarik dari tumpukan, balik buangan.
+// Solitaire (Klondike, tarik 1 kartu). Tahap 3: pindah kartu. Ketuk kartu untuk pilih, ketuk tujuan untuk pindah.
 (function () {
   var SUITS = [
     { s: '♠︎', red: false, name: 'sekop' },
@@ -16,7 +16,7 @@
   var msg = document.getElementById('msg');
   var again = document.getElementById('again');
 
-  var stock, waste, foundations, tableau, moves;
+  var stock, waste, foundations, tableau, moves, sel, won;
 
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
@@ -48,6 +48,8 @@
     waste = [];
     foundations = [[], [], [], []];
     moves = 0;
+    sel = null;
+    won = false;
   }
 
   function cardName(card) {
@@ -68,6 +70,13 @@
     face.className = 'face';
     face.textContent = RANKS[card.rank] + SUITS[card.suit].s;
     el.appendChild(face);
+    return el;
+  }
+
+  function tag(el, zone, a, b) {
+    el.dataset.zone = zone;
+    if (zone === 'tab') { el.dataset.col = a; if (b !== undefined) el.dataset.idx = b; }
+    if (zone === 'found') el.dataset.f = a;
     return el;
   }
 
@@ -95,6 +104,8 @@
 
     var w = waste.length ? cardEl(waste[waste.length - 1]) : slotEl('waste', 'Buangan kosong');
     w.classList.add('waste');
+    tag(w, 'waste');
+    if (sel && sel.from === 'waste') markSel(w);
     topEl.appendChild(w);
 
     for (var f = 0; f < 4; f++) {
@@ -102,6 +113,8 @@
       var fe = pile.length ? cardEl(pile[pile.length - 1]) : slotEl('found', 'Fondasi ' + (f + 1) + ' kosong');
       fe.classList.add('found');
       if (f === 0) fe.classList.add('found-first');
+      tag(fe, 'found', f);
+      if (sel && sel.from === 'found' && sel.f === f) markSel(fe);
       topEl.appendChild(fe);
     }
 
@@ -110,8 +123,10 @@
       var colEl = document.createElement('div');
       colEl.className = 'col';
       var y = 0;
-      col.forEach(function (card) {
-        var el = cardEl(card);
+      tag(colEl, 'tab', ci);
+      col.forEach(function (card, k) {
+        var el = tag(cardEl(card), 'tab', ci, k);
+        if (sel && sel.from === 'tab' && sel.col === ci && k >= sel.idx) markSel(el);
         el.style.top = y + 'px';
         colEl.appendChild(el);
         y += card.up ? GAP_UP : GAP_DOWN;
@@ -120,11 +135,16 @@
       var ratio = 7 / 5;
       var colW = tableauEl.clientWidth ? (tableauEl.clientWidth - 24) / 7 : 45;
       colEl.style.height = (col.length ? y - (col[col.length - 1].up ? GAP_UP : GAP_DOWN) + colW * ratio : colW * ratio) + 'px';
-      if (!col.length) colEl.appendChild(slotEl('', 'Kolom ' + (ci + 1) + ' kosong'));
+      if (!col.length) colEl.appendChild(tag(slotEl('', 'Kolom ' + (ci + 1) + ' kosong'), 'tab', ci));
       tableauEl.appendChild(colEl);
     });
 
     movesEl.textContent = 'Langkah: ' + moves;
+  }
+
+  function markSel(el) {
+    el.classList.add('sel');
+    el.setAttribute('aria-pressed', 'true');
   }
 
   function focusStock() {
@@ -155,15 +175,133 @@
     focusStock();
   }
 
+  function isRed(card) { return SUITS[card.suit].red; }
+
+  // Kartu yang sedang dipilih, dari kartu dasar sampai ujung.
+  function selectedRun() {
+    if (!sel) return [];
+    if (sel.from === 'waste') return waste.slice(-1);
+    if (sel.from === 'found') return foundations[sel.f].slice(-1);
+    return tableau[sel.col].slice(sel.idx);
+  }
+
+  function canToTableau(run, col) {
+    var dest = tableau[col];
+    if (!dest.length) return run[0].rank === 12;
+    var top = dest[dest.length - 1];
+    return top.up && run[0].rank === top.rank - 1 && isRed(run[0]) !== isRed(top);
+  }
+
+  function canToFoundation(run, f) {
+    if (run.length !== 1) return false;
+    var pile = foundations[f];
+    if (!pile.length) return run[0].rank === 0;
+    var top = pile[pile.length - 1];
+    return run[0].suit === top.suit && run[0].rank === top.rank + 1;
+  }
+
+  function removeRun() {
+    if (sel.from === 'waste') return [waste.pop()];
+    if (sel.from === 'found') return [foundations[sel.f].pop()];
+    var run = tableau[sel.col].splice(sel.idx);
+    var left = tableau[sel.col];
+    if (left.length && !left[left.length - 1].up) left[left.length - 1].up = true;
+    return run;
+  }
+
+  function checkWin() {
+    if (foundations.every(function (p) { return p.length === 13; })) {
+      won = true;
+      msg.textContent = 'Menang dalam ' + moves + ' langkah!';
+    }
+  }
+
+  // Pulihkan fokus setelah render, karena render membuat ulang semua tombol.
+  function focusSel(zone, a, b) {
+    var q = '[data-zone="' + zone + '"]';
+    if (zone === 'found') q += '[data-f="' + a + '"]';
+    if (zone === 'tab') q += '[data-col="' + a + '"][data-idx="' + b + '"]';
+    var el = document.querySelector(q);
+    if (el) el.focus();
+  }
+
+  function tryMove(zone, a) {
+    var run = selectedRun();
+    var ok = zone === 'tab' ? canToTableau(run, a) : canToFoundation(run, a);
+    if (!ok) { msg.textContent = 'Tidak bisa pindah ke sini.'; return; }
+    var name = cardName(run[0]);
+    var runLen = run.length;
+    removeRun();
+    if (zone === 'tab') Array.prototype.push.apply(tableau[a], run);
+    else foundations[a].push(run[0]);
+    sel = null;
+    moves++;
+    msg.textContent = 'Pindah ' + name + (runLen > 1 ? ' dan ' + (runLen - 1) + ' kartu lain' : '') +
+      (zone === 'tab' ? ' ke kolom ' + (a + 1) + '.' : ' ke fondasi.');
+    render();
+    checkWin();
+    if (zone === 'tab') focusSel('tab', a, tableau[a].length - runLen);
+    else focusSel('found', a);
+  }
+
+  function select(next) {
+    sel = next;
+    var run = selectedRun();
+    msg.textContent = 'Terpilih ' + cardName(run[0]) + (run.length > 1 ? ' dan ' + (run.length - 1) + ' kartu di bawahnya' : '') + '. Ketuk tujuan.';
+    render();
+    if (next.from === 'tab') focusSel('tab', next.col, next.idx);
+    else if (next.from === 'found') focusSel('found', next.f);
+    else focusSel('waste');
+  }
+
+  function sameSel(a, b) {
+    return a && b && a.from === b.from && a.col === b.col && a.idx === b.idx && a.f === b.f;
+  }
+
+  // Dari elemen yang diketuk jadi kartu yang bisa dipilih. null kalau tidak bisa dipilih.
+  function pickable(el) {
+    var z = el.dataset.zone;
+    if (z === 'waste') return waste.length ? { from: 'waste' } : null;
+    if (z === 'found') return foundations[+el.dataset.f].length ? { from: 'found', f: +el.dataset.f } : null;
+    if (z === 'tab' && el.dataset.idx !== undefined) {
+      var col = +el.dataset.col, idx = +el.dataset.idx;
+      return tableau[col][idx] && tableau[col][idx].up ? { from: 'tab', col: col, idx: idx } : null;
+    }
+    return null;
+  }
+
+  function onBoardClick(e) {
+    if (won) return;
+    var el = e.target.closest('[data-zone]');
+    if (!el) return;
+    var pick = pickable(el);
+    if (!sel) {
+      if (pick) select(pick);
+      return;
+    }
+    if (sameSel(sel, pick)) {
+      sel = null;
+      msg.textContent = 'Pilihan dibatalkan.';
+      render();
+      return;
+    }
+    var z = el.dataset.zone;
+    if (z === 'tab') tryMove('tab', +el.dataset.col);
+    else if (z === 'found') tryMove('found', +el.dataset.f);
+    else if (pick) select(pick);
+  }
+
   function start() {
     deal();
-    msg.textContent = 'Papan baru. Ketuk tumpukan untuk buka kartu. Pindah kartu menyusul.';
+    msg.textContent = 'Papan baru. Ketuk kartu untuk pilih, lalu ketuk tujuan.';
     render();
   }
 
   topEl.addEventListener('click', function (e) {
-    if (e.target.closest('.stock')) drawFromStock();
+    if (e.target.closest('.stock')) { if (!won) { sel = null; drawFromStock(); } return; }
+    onBoardClick(e);
   });
+  tableauEl.addEventListener('click', onBoardClick);
 
   window.addEventListener('resize', render);
   again.addEventListener('click', start);
