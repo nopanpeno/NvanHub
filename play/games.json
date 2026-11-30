@@ -650,5 +650,24 @@
       "max": 1
     },
     "duration": "medium"
+  },
+  {
+    "id": "blackjack",
+    "title": "Blackjack",
+    "description": "Lawan dealer, kejar 21 poin. Bisa 1 sampai 3 pemain di satu layar.",
+    "tags": [
+      "kartu",
+      "klasik",
+      "pemain-banyak"
+    ],
+    "author": "nopanpeno",
+    "license": "MIT",
+    "color": "#1f4f8a",
+    "touch": true,
+    "players": {
+      "min": 1,
+      "max": 3
+    },
+    "duration": "medium"
   }
 ]
