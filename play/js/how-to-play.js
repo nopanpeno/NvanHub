@@ -366,6 +366,19 @@
       "Ketuk kartu untuk memilih, lalu ketuk tujuan. Ketuk kartu yang sama untuk batal.",
       "Urungkan membatalkan langkah terakhir."
     ]
+  },
+  "blackjack": {
+    "goal": "Kalahkan dealer dengan total lebih dekat ke 21, tanpa lewat 21.",
+    "steps": [
+      "Ketuk Bagi kartu. Tiap pemain dapat dua kartu. Dealer dapat dua, satu tertutup.",
+      "Giliran pemain: Tarik untuk ambil kartu, Stop untuk berhenti. Lewat 21 itu bust, kalah.",
+      "Tepat 21 otomatis stop. Blackjack (21 dari dua kartu) langsung lewat giliran.",
+      "Setelah semua pemain selesai, dealer buka kartu dan ambil sampai 17."
+    ],
+    "controls": [
+      "Tarik dan Stop muncul saat giliran pemain.",
+      "Poin: menang +1, blackjack menang +1,5, kalah -1, seri 0. Bust selalu kalah."
+    ]
   }
 };
 
