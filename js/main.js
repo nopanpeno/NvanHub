@@ -20,12 +20,18 @@ function el(tag, cls, text) {
   return node;
 }
 
+// Tautan di situs yang sama tetap di halaman yang sama, supaya di aplikasi (PWA) tidak keluar ke browser.
+// Tautan keluar situs dibuka di tab baru.
 function makeLink(href, label, text, cls) {
   const a = el('a', cls, text);
   a.href = href;
-  a.target = '_blank';
-  a.rel = 'noopener';
-  a.setAttribute('aria-label', `${label}, di tab baru`);
+  if (new URL(href, location.href).origin === location.origin) {
+    a.setAttribute('aria-label', label);
+  } else {
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('aria-label', `${label}, di tab baru`);
+  }
   return a;
 }
 
