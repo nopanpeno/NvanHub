@@ -1,6 +1,6 @@
 // Blackjack, 1 sampai 3 pemain lawan dealer. Pakai poin, bukan uang.
-// Tahap ini: giliran Tarik/Stop tiap pemain, lalu dealer main sampai 17.
-// Poin belum dihitung (tahap berikutnya).
+// Giliran Tarik/Stop tiap pemain, dealer main sampai 17, lalu poin dihitung.
+// Aturan poin: menang +1, blackjack menang +1,5, kalah -1, seri 0. Bust selalu kalah.
 (function () {
   var SUITS = ['♠︎', '♥︎', '♦︎', '♣︎'];
   var SUIT_NAMES = ['sekop', 'hati', 'wajik', 'keriting'];
@@ -91,6 +91,33 @@
     return RANKS[c.rank] + ' ' + SUIT_NAMES[c.suit];
   }
 
+  // Poin ditampilkan dengan koma: 1,5.
+  function fmt(n) { return String(n).replace('.', ','); }
+  function fmtDelta(d) { return d > 0 ? '+' + fmt(d) : d < 0 ? '-' + fmt(-d) : '0'; }
+
+  // Hitung hasil tiap pemain lawan dealer. Kembalikan teks ringkas.
+  function settle() {
+    var dv = handValue(dealer);
+    var dBJ = isBlackjack(dealer);
+    var dBust = dv > 21;
+    var parts = [];
+    players.forEach(function (p) {
+      var pv = handValue(p.hand);
+      var r;
+      if (p.status === 'bust') r = { label: 'kalah', delta: -1 };
+      else if (p.status === 'blackjack' && dBJ) r = { label: 'seri', delta: 0 };
+      else if (p.status === 'blackjack') r = { label: 'blackjack', delta: 1.5 };
+      else if (dBJ) r = { label: 'kalah', delta: -1 };
+      else if (dBust || pv > dv) r = { label: 'menang', delta: 1 };
+      else if (pv < dv) r = { label: 'kalah', delta: -1 };
+      else r = { label: 'seri', delta: 0 };
+      p.points = Math.round((p.points + r.delta) * 10) / 10;
+      p.result = r;
+      parts.push(p.name + ' ' + r.label + ' ' + fmtDelta(r.delta));
+    });
+    return parts.join('. ');
+  }
+
   // ---- Tampilan ----
 
   function cardEl(card, hidden) {
@@ -135,8 +162,9 @@
     var hideHole = phase === 'players';
     dealerEl.replaceChildren(handEl('Dealer', dealer, hideHole, false));
     playersEl.replaceChildren.apply(playersEl, players.map(function (p, i) {
-      var label = p.name + ' (' + p.points + ' poin)';
-      if (p.status === 'stand') label += ' · Stop';
+      var label = p.name + ' (' + fmt(p.points) + ' poin)';
+      if (p.result) label += ' · ' + p.result.label + ' ' + fmtDelta(p.result.delta);
+      else if (p.status === 'stand') label += ' · Stop';
       return handEl(label, p.hand, false, phase === 'players' && i === turn);
     }));
     var playing = phase === 'players';
@@ -175,7 +203,7 @@
     players = [];
     for (var i = 0; i < count; i++) {
       var n = (names[i] || '').trim() || ('Pemain ' + (i + 1));
-      players.push({ name: n, hand: [], points: 0, status: 'playing' });
+      players.push({ name: n, hand: [], points: 0, status: 'playing', result: null });
     }
     round = 0;
     dealer = [];
@@ -190,7 +218,7 @@
   function dealRound() {
     round++;
     if (deck.length < RESHUFFLE_BELOW) deck = newDeck();
-    players.forEach(function (p) { p.hand = []; p.status = 'playing'; });
+    players.forEach(function (p) { p.hand = []; p.status = 'playing'; p.result = null; });
     dealer = [];
     players.forEach(function (p) { p.hand.push(drawCard()); });
     dealer.push(drawCard());
@@ -253,8 +281,9 @@
       while (handValue(dealer) < DEALER_STANDS) dealer.push(drawCard());
     }
     var v = handValue(dealer);
+    var hasil = settle();
     msg.textContent = (prefix ? prefix + ' ' : '') + 'Dealer berhenti di ' + v + (v > 21 ? ' (bust).' : '.') +
-      ' Ketuk Bagi kartu untuk ronde baru.';
+      ' Hasil: ' + hasil + '. Ketuk Bagi kartu untuk ronde baru.';
     render();
   }
 
