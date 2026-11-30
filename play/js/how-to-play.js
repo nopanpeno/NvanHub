@@ -379,6 +379,19 @@
       "Tarik dan Stop muncul saat giliran pemain.",
       "Poin: menang +1, blackjack menang +1,5, kalah -1, seri 0. Bust selalu kalah."
     ]
+  },
+  "kejar-21": {
+    "goal": "Kumpulkan poin sebanyak mungkin. Poin ronde = total kartu, asal tidak lewat 21.",
+    "steps": [
+      "Ketuk Ronde baru. Tiap pemain dapat satu kartu dulu.",
+      "Giliran pemain: Tarik untuk ambil kartu, Stop untuk berhenti dan simpan total.",
+      "Lewat 21 itu bust. Ronde itu 0 poin. Tepat 21 otomatis stop.",
+      "Poin tiap ronde ditambah ke total poin. Ketuk Ronde baru untuk lanjut."
+    ],
+    "controls": [
+      "As bernilai 1. Angka sesuai. J, Q, K bernilai 10.",
+      "Tombol Tarik dan Stop muncul saat giliran pemain."
+    ]
   }
 };
 

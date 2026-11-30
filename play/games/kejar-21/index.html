@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kejar 21</title>
+  <link rel="stylesheet" href="../../css/game.css">
+  <script src="../../js/game-theme.js"></script>
+  <style>
+    main { max-width: 520px; }
+    .panel[hidden] { display: none; }
+    .opts { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+    .opts .g-btn[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
+    .field { display: grid; gap: 6px; margin: 10px 0; }
+    .field input {
+      font: inherit; min-height: 44px; padding: 8px 10px;
+      border: 2px solid var(--line); border-radius: 6px;
+      background: var(--surface); color: var(--fg);
+    }
+    #round { margin: 0 0 8px; color: var(--muted); }
+    .hand { margin: 14px 0; }
+    .hand.turn { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 6px; }
+    .hand h2 { font-size: 1rem; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; }
+    .cards { display: flex; flex-wrap: wrap; gap: 6px; min-height: 72px; }
+    .card {
+      width: 52px; height: 72px; display: grid; place-items: center;
+      border: 2px solid var(--line); border-radius: 6px;
+      background: var(--surface); color: var(--fg); font-weight: 800;
+    }
+    .card.red { color: var(--bad); }
+    .pts { margin: 6px 0 0; font-size: 0.95rem; color: var(--muted); }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    #msg { min-height: 1.6em; margin: 12px 0 0; font-size: 1.05rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kejar 21</h1>
+
+    <section id="setup" class="panel">
+      <p>Jumlah pemain</p>
+      <div class="opts" id="count">
+        <button class="g-btn" type="button" data-n="1" aria-pressed="true">1 pemain</button>
+        <button class="g-btn" type="button" data-n="2" aria-pressed="false">2 pemain</button>
+        <button class="g-btn" type="button" data-n="3" aria-pressed="false">3 pemain</button>
+      </div>
+      <div id="names"></div>
+      <div class="btns">
+        <button class="g-btn" id="start" type="button">Mulai</button>
+      </div>
+    </section>
+
+    <section id="table" class="panel" hidden>
+      <p id="round"></p>
+      <div id="players"></div>
+      <p id="msg" aria-live="polite"></p>
+      <div class="btns">
+        <button class="g-btn" id="hit" type="button" hidden>Tarik</button>
+        <button class="g-btn" id="stand" type="button" hidden>Stop</button>
+        <button class="g-btn" id="next" type="button">Ronde baru</button>
+        <button class="g-btn" id="setupBtn" type="button">Ubah pemain</button>
+      </div>
+    </section>
+  </main>
+  <script src="../../js/game-storage.js"></script>
+  <script src="../../js/game-loader.js"></script>
+</body>
+</html>
