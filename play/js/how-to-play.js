@@ -381,16 +381,19 @@
     ]
   },
   "kejar-21": {
-    "goal": "Kumpulkan poin sebanyak mungkin. Poin ronde = total kartu, asal tidak lewat 21.",
+    "goal": "Kumpulkan poin. Main sendiri lawan Bot, atau bareng 2 sampai 3 pemain.",
     "steps": [
       "Ketuk Ronde baru. Tiap pemain dapat satu kartu dulu.",
-      "Giliran pemain: Tarik untuk ambil kartu, Stop untuk berhenti dan simpan total.",
-      "Lewat 21 itu bust. Ronde itu 0 poin. Tepat 21 otomatis stop.",
-      "Poin tiap ronde ditambah ke total poin. Ketuk Ronde baru untuk lanjut."
+      "Giliran pemain: Tarik untuk ambil kartu, Stop untuk berhenti.",
+      "Lewat 21 itu bust. Tepat 21 otomatis stop.",
+      "2 sampai 3 pemain: total kartu tiap ronde jadi poin.",
+      "1 pemain lawan Bot. Bot ambil kartu sampai 19. Total paling dekat 21 yang tidak bust menang ronde, dapat 1 poin. Seri atau sama-sama bust tidak dapat poin.",
+      "Ketuk Ronde baru untuk lanjut."
     ],
     "controls": [
       "As bernilai 1. Angka sesuai. J, Q, K bernilai 10.",
-      "Tombol Tarik dan Stop muncul saat giliran pemain."
+      "Tombol Tarik dan Stop muncul saat giliran pemain.",
+      "Lawan Bot: angka di bawah nama pemain adalah jumlah menang."
     ]
   }
 };

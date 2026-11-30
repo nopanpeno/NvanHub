@@ -1,5 +1,6 @@
 // Kejar 21: 1 sampai 3 pemain, tiap ronde ambil kartu sampai stop.
-// Lewat 21 = bust, ronde itu 0 poin. Poin total = jumlah poin tiap ronde.
+// Lewat 21 = bust. 2 sampai 3 pemain: poin = total kartu tiap ronde.
+// 1 pemain: lawan Bot. Total lebih dekat 21 menang ronde (+1), seri 0.
 (function () {
   var SUITS = ['♠︎', '♥︎', '♦︎', '♣︎'];
   var SUIT_NAMES = ['sekop', 'hati', 'wajik', 'keriting'];
@@ -8,6 +9,8 @@
   var MAX_PLAYERS = 3;
   var TARGET = 21;
   var RESHUFFLE_BELOW = 15;
+  var BOT_STOP = 19;
+  var BOT_NAME = 'Bot';
 
   var setupEl = document.getElementById('setup');
   var tableEl = document.getElementById('table');
@@ -100,7 +103,8 @@
 
     var pts = document.createElement('p');
     pts.className = 'pts';
-    pts.textContent = 'Total poin: ' + p.points + (p.gain !== null && phase === 'done' ? ' (ronde ini +' + p.gain + ')' : '');
+    var label2 = isVersus() ? 'Menang: ' : 'Total poin: ';
+    pts.textContent = label2 + p.points + (p.gain !== null && phase === 'done' ? ' (ronde ini +' + p.gain + ')' : '');
     wrap.appendChild(pts);
     return wrap;
   }
@@ -121,6 +125,12 @@
       b.setAttribute('aria-pressed', String(+b.dataset.n === count));
     });
     namesEl.replaceChildren();
+    if (count === 1) {
+      var note = document.createElement('p');
+      note.className = 'pts';
+      note.textContent = 'Lawanmu: Bot. Bot berhenti ambil kartu di ' + BOT_STOP + '.';
+      namesEl.appendChild(note);
+    }
     for (var i = 0; i < count; i++) {
       var id = 'name' + i;
       var wrap = document.createElement('div');
@@ -148,6 +158,7 @@
       var n = (names[i] || '').trim() || ('Pemain ' + (i + 1));
       players.push({ name: n, hand: [], points: 0, status: 'playing', gain: null });
     }
+    if (count === 1) players.push({ name: BOT_NAME, bot: true, hand: [], points: 0, status: 'playing', gain: null });
     round = 0;
     phase = 'idle';
     turn = -1;
@@ -170,6 +181,10 @@
   // Cari pemain berikutnya yang masih main. Kalau tidak ada, ronde selesai.
   function nextTurn(from, prefix) {
     for (var i = from; i < players.length; i++) {
+      if (players[i].status === 'playing' && players[i].bot) {
+        botPlay(i, prefix);
+        return;
+      }
       if (players[i].status === 'playing') {
         turn = i;
         msg.textContent = (prefix ? prefix + ' ' : '') + 'Giliran ' + players[i].name + '. Tarik atau Stop?';
@@ -181,6 +196,33 @@
     finishRound(prefix);
   }
 
+  // Bot ambil kartu sampai BOT_STOP. Lewat 21 = bust.
+  function botPlay(i, prefix) {
+    var b = players[i];
+    turn = i;
+    while (total(b.hand) < BOT_STOP) b.hand.push(drawCard());
+    var t = total(b.hand);
+    b.status = t > 21 ? 'bust' : 'stand';
+    var botText = b.status === 'bust' ? 'Bot bust di ' + t + '.' : 'Bot stop di ' + t + '.';
+    nextTurn(i + 1, (prefix ? prefix + ' ' : '') + botText);
+  }
+
+  function isVersus() {
+    return players.length === 2 && !!players[1].bot;
+  }
+
+  // Lawan langsung: total lebih dekat 21 yang tidak bust menang.
+  function versusResult(pl, bo) {
+    var pb = pl.status === 'bust', bb = bo.status === 'bust';
+    var pt = total(pl.hand), bt = total(bo.hand);
+    if (pb && bb) return 'seri';
+    if (pb) return 'bot';
+    if (bb) return 'player';
+    if (pt > bt) return 'player';
+    if (pt < bt) return 'bot';
+    return 'seri';
+  }
+
   function hit() {
     if (phase !== 'players' || turn < 0) return;
     var p = players[turn];
@@ -189,7 +231,7 @@
     var t = total(p.hand);
     if (t > TARGET) {
       p.status = 'bust';
-      nextTurn(turn + 1, p.name + ' dapat ' + cardName(c) + ', bust di ' + t + '. Ronde ini 0 poin.');
+      nextTurn(turn + 1, p.name + ' dapat ' + cardName(c) + ', bust di ' + t + '.' + (isVersus() ? '' : ' Ronde ini 0 poin.'));
     } else if (t === TARGET) {
       p.status = 'stand';
       nextTurn(turn + 1, p.name + ' pas 21, otomatis stop.');
@@ -208,13 +250,25 @@
 
   function finishRound(prefix) {
     phase = 'done';
-    var parts = players.map(function (p) {
-      var gain = p.status === 'bust' ? 0 : total(p.hand);
-      p.gain = gain;
-      p.points += gain;
-      return p.name + ' +' + gain;
-    });
-    msg.textContent = (prefix ? prefix + ' ' : '') + 'Ronde selesai: ' + parts.join(', ') + '. Ketuk Ronde baru.';
+    var summary;
+    if (isVersus()) {
+      var pl = players[0], bo = players[1];
+      var r = versusResult(pl, bo);
+      pl.gain = r === 'player' ? 1 : 0;
+      bo.gain = r === 'bot' ? 1 : 0;
+      pl.points += pl.gain;
+      bo.points += bo.gain;
+      summary = r === 'seri' ? 'Ronde seri.' : (r === 'player' ? pl.name : BOT_NAME) + ' menang ronde ini.';
+    } else {
+      var parts = players.map(function (p) {
+        var gain = p.status === 'bust' ? 0 : total(p.hand);
+        p.gain = gain;
+        p.points += gain;
+        return p.name + ' +' + gain;
+      });
+      summary = 'Ronde selesai: ' + parts.join(', ') + '.';
+    }
+    msg.textContent = (prefix ? prefix + ' ' : '') + summary + ' Ketuk Ronde baru.';
     render();
   }
 
