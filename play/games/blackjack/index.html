@@ -18,6 +18,7 @@
       background: var(--surface); color: var(--fg);
     }
     .hand { margin: 14px 0; }
+    .hand.turn { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 6px; }
     .hand h2 { font-size: 1rem; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; }
     .cards { display: flex; flex-wrap: wrap; gap: 6px; min-height: 72px; }
     .card {
@@ -53,6 +54,8 @@
       <div id="players"></div>
       <p id="msg" aria-live="polite"></p>
       <div class="btns">
+        <button class="g-btn" id="hit" type="button" hidden>Tarik</button>
+        <button class="g-btn" id="stand" type="button" hidden>Stop</button>
         <button class="g-btn" id="deal" type="button">Bagi kartu</button>
         <button class="g-btn" id="setupBtn" type="button">Ubah pemain</button>
       </div>
